@@ -6,6 +6,10 @@ import {
     useJurisdiccionStore,
     useResultadoStore,
 } from "../../../hooks";
+import {
+    DIGNIDAD_JUNTAS_PARROQUIALES,
+    tipoParroquiaPorDignidad,
+} from "./websterHelpers";
 
 export const WebsterBusquedaForm = ({ form }) => {
     const { dignidades } = useDignidadStore();
@@ -15,93 +19,100 @@ export const WebsterBusquedaForm = ({ form }) => {
         startLoadTotalDeVotos,
         startLoadTotalActasIngresadas,
         startLoadTotalJuntas,
-        startLoadResultadosCandidatos,
+        startLoadResultadosWebster,
     } = useResultadoStore();
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        startLoadTotalDeVotos(form.getTransformedValues());
-        startLoadTotalActasIngresadas(form.getTransformedValues());
-        startLoadTotalJuntas(form.getTransformedValues());
-        startLoadResultadosCandidatos(form.getTransformedValues());
+    const esJuntaParroquial =
+        Number(form.values.dignidad_id) === DIGNIDAD_JUNTAS_PARROQUIALES;
+    const tipoParroquia = tipoParroquiaPorDignidad(form.values.dignidad_id);
+    const parroquiasDelDistrito = parroquias.filter(
+        (parroquia) => !tipoParroquia || parroquia.tipo === tipoParroquia
+    );
+
+    const handleSubmit = (values) => {
+        startLoadTotalDeVotos(values);
+        startLoadTotalActasIngresadas(values);
+        startLoadTotalJuntas(values);
+        startLoadResultadosWebster(values);
     };
 
     return (
-        <Box
-            component="form"
-            onSubmit={form.onSubmit((_, e) => handleSubmit(e))}
-        >
+        <Box component="form" onSubmit={form.onSubmit(handleSubmit)}>
             <Stack>
-                <Select
-                    label="Dignidad"
-                    placeholder="Seleccione una Dignidad"
-                    searchable
-                    //clearable
-                    nothingFoundMessage="No options"
-                    {...form.getInputProps("dignidad_id")}
-                    data={dignidades.map((dignidad) => {
-                        return {
+                <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
+                    <Select
+                        label="Dignidad"
+                        placeholder="Seleccione una Dignidad"
+                        withAsterisk
+                        searchable
+                        allowDeselect={false}
+                        nothingFoundMessage="No options"
+                        {...form.getInputProps("dignidad_id")}
+                        data={dignidades.map((dignidad) => ({
                             label: dignidad.nombre_dignidad,
                             value: dignidad.id.toString(),
-                        };
-                    })}
-                />
-                <Select
-                    label="Cantón"
-                    placeholder="Seleccione un cantón"
-                    searchable
-                    clearable
-                    nothingFoundMessage="No options"
-                    {...form.getInputProps("canton_id")}
-                    data={cantones.map((canton) => {
-                        return {
-                            label: canton.nombre_canton,
-                            value: canton.id.toString(),
-                        };
-                    })}
-                />
-                <SimpleGrid cols={{ base: 2, xs: 1, sm: 1, md: 2, lg: 2 }}>
+                        }))}
+                    />
                     <Select
-                        label="Parroquia"
-                        placeholder="Seleccione una Parroquia"
+                        label="Cantón"
+                        placeholder="Seleccione un cantón"
+                        withAsterisk
                         searchable
                         clearable
                         nothingFoundMessage="No options"
+                        {...form.getInputProps("canton_id")}
+                        data={cantones.map((canton) => ({
+                            label: canton.nombre_canton,
+                            value: canton.id.toString(),
+                        }))}
+                    />
+                    <Select
+                        label={
+                            tipoParroquia === "U"
+                                ? "Parroquia urbana"
+                                : tipoParroquia === "R"
+                                ? "Parroquia rural"
+                                : "Parroquia"
+                        }
+                        placeholder={
+                            esJuntaParroquial
+                                ? "Seleccione la parroquia"
+                                : "Todas las parroquias"
+                        }
+                        withAsterisk={esJuntaParroquial}
+                        searchable
+                        clearable
+                        nothingFoundMessage="Sin parroquias para esta dignidad"
                         {...form.getInputProps("parroquia_id")}
-                        data={parroquias.map((parroquia) => {
-                            return {
-                                label: parroquia.nombre_parroquia,
-                                value: parroquia.id.toString(),
-                            };
-                        })}
+                        data={parroquiasDelDistrito.map((parroquia) => ({
+                            label: parroquia.nombre_parroquia,
+                            value: parroquia.id.toString(),
+                        }))}
                     />
                     <Select
                         label="Zona"
-                        placeholder="Seleccione una Zona"
+                        placeholder="Todas las zonas"
                         searchable
                         clearable
                         nothingFoundMessage="No options"
                         {...form.getInputProps("zona_id")}
-                        data={zonas.map((zona) => {
-                            return {
-                                label: zona.nombre_zona,
-                                value: zona.id.toString(),
-                            };
-                        })}
+                        data={zonas.map((zona) => ({
+                            label: zona.nombre_zona,
+                            value: zona.id.toString(),
+                        }))}
                     />
                 </SimpleGrid>
-                <SimpleGrid cols={{ base: 2, xs: 1, sm: 1, md: 2, lg: 2 }}>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
                     <Select
                         label="Actas Cuadradas"
                         placeholder="¿Filtrar actas cuadradas?"
                         nothingFoundMessage="No options"
                         {...form.getInputProps("cuadrada")}
                         data={[
+                            { label: "TODAS", value: "" },
                             { label: "Si", value: "1" },
                             { label: "No", value: "0" },
-                            { label: "TODAS", value: "" },
                         ]}
-                        defaultValue="TODAS"
                     />
                     <Select
                         label="Actas Legibles"
@@ -109,11 +120,10 @@ export const WebsterBusquedaForm = ({ form }) => {
                         nothingFoundMessage="No options"
                         {...form.getInputProps("legible")}
                         data={[
-                            { label: "No", value: "0" },
-                            { label: "Si", value: "1" },
                             { label: "TODAS", value: "" },
+                            { label: "Si", value: "1" },
+                            { label: "No", value: "0" },
                         ]}
-                        defaultValue="TODAS"
                     />
                 </SimpleGrid>
                 <BtnSubmit IconSection={IconSearch} loading={isLoading}>

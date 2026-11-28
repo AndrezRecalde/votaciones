@@ -15,14 +15,101 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Exports\ResultadosPorZonaExport;
 use App\Models\Acta;
+use App\Services\WebsterService;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ResultadoController extends Controller
 {
     function getResultados(Request $request): JsonResponse
     {
-        $candidatos = ActaCandidato::from('acta_candidato as ac')
-            ->selectRaw('d.id as dignidad_id, d.nombre_dignidad, c.nombre_candidato,
+        $candidatos = $this->consultarResultadosCandidatos($request);
+
+        /* if (sizeof($candidatos) > 0) {
+        return response()->json(['status' => 'success', 'candidatos' => $candidatos], 200);
+    } else {
+        return response()->json(['status' => 'success', 'msg' => 'Aún no existen datos'], 200);
+    } */
+        return response()->json(['status' => HTTPStatus::Success, 'candidatos' => $candidatos], 200);
+    }
+
+    /**
+     * Resultados de una dignidad pluripersonal con el reparto de escaños por el método Webster.
+     * El reparto solo tiene sentido dentro de un distrito: cantón para concejales y
+     * parroquia para juntas parroquiales.
+     */
+    function getResultadosWebster(Request $request, WebsterService $webster): JsonResponse
+    {
+        $request->validate([
+            'dignidad_id'  => 'required|integer|in:2,3,6,7,8',
+            'provincia_id' => 'nullable|integer',
+            'canton_id'    => 'nullable|integer|required_if:dignidad_id,6,7,8',
+            'parroquia_id' => 'nullable|integer|required_if:dignidad_id,8',
+        ], [
+            'canton_id.required_if'    => 'Seleccione un cantón para calcular el reparto de escaños.',
+            'parroquia_id.required_if' => 'Seleccione una parroquia para calcular el reparto de vocales.',
+        ]);
+
+        $dignidadId = (int) $request->dignidad_id;
+        $escanios = $webster->escaniosPara($dignidadId, $request->provincia_id, $request->canton_id);
+
+        if (!$escanios) {
+            return response()->json([
+                'status' => HTTPStatus::Error,
+                'msg'    => 'No hay un número de escaños configurado para esta dignidad en el distrito seleccionado.',
+            ], 422);
+        }
+
+        $candidatos = $this->consultarResultadosCandidatos($request);
+
+        $reparto = $webster->distribuir(
+            $candidatos->map(fn ($c) => [
+                'candidato_id' => $c->candidato_id,
+                'total_votos'  => (int) $c->total_votos,
+            ])->all(),
+            $escanios
+        );
+
+        $listas = $candidatos->map(function ($c) use ($reparto) {
+            $votos = (int) $c->total_votos;
+            return [
+                'candidato_id'        => $c->candidato_id,
+                'nombre_candidato'    => $c->nombre_candidato,
+                'nombre_organizacion' => $c->nombre_organizacion,
+                'numero_organizacion' => $c->numero_organizacion,
+                'sigla'               => $c->sigla,
+                'color'               => $c->color,
+                'total_votos'         => $votos,
+                'cocientes'           => array_map(fn ($d) => round($votos / $d, 2), $reparto['divisores']),
+                'escanios'            => $reparto['escanios_por_lista'][$c->candidato_id] ?? 0,
+            ];
+        })->values();
+
+        return response()->json([
+            'status'  => HTTPStatus::Success,
+            'webster' => [
+                'dignidad_id'           => $dignidadId,
+                'nombre_dignidad'       => $candidatos->first()->nombre_dignidad
+                    ?? DB::table('dignidades')->where('id', $dignidadId)->value('nombre_dignidad'),
+                'nombre_canton'         => $request->canton_id
+                    ? DB::table('cantones')->where('id', $request->canton_id)->value('nombre_canton') : null,
+                'nombre_parroquia'      => $request->parroquia_id
+                    ? DB::table('parroquias')->where('id', $request->parroquia_id)->value('nombre_parroquia') : null,
+                'nombre_zona'           => $request->zona_id
+                    ? DB::table('zonas')->where('id', $request->zona_id)->value('nombre_zona') : null,
+                'escanios'              => $escanios,
+                'divisores'             => $reparto['divisores'],
+                'listas'                => $listas,
+                'asignaciones'          => $reparto['asignaciones'],
+                'empate_ultimo_escanio' => $reparto['empate_ultimo_escanio'],
+            ],
+            'candidatos' => $candidatos,
+        ], 200);
+    }
+
+    private function consultarResultadosCandidatos(Request $request): Collection
+    {
+        return ActaCandidato::from('acta_candidato as ac')
+            ->selectRaw('d.id as dignidad_id, d.nombre_dignidad, c.id as candidato_id, c.nombre_candidato,
                 org.nombre_organizacion, org.numero_organizacion, org.sigla, org.color,
                 SUM(ac.num_votos) as total_votos')
             ->join('actas as a', 'a.id', 'ac.acta_id')
@@ -46,13 +133,6 @@ class ResultadoController extends Controller
             ->groupBy('ac.candidato_id', 'd.nombre_dignidad')
             ->orderBy('total_votos', 'DESC')
             ->get();
-
-        /* if (sizeof($candidatos) > 0) {
-        return response()->json(['status' => 'success', 'candidatos' => $candidatos], 200);
-    } else {
-        return response()->json(['status' => 'success', 'msg' => 'Aún no existen datos'], 200);
-    } */
-        return response()->json(['status' => HTTPStatus::Success, 'candidatos' => $candidatos], 200);
     }
 
     function getTotalVotos(Request $request): JsonResponse

@@ -1,4 +1,9 @@
-import { IconBuilding, IconBuildingBank, IconListCheck } from "@tabler/icons-react";
+import {
+    IconBuilding,
+    IconBuildingBank,
+    IconListCheck,
+    IconUsersGroup,
+} from "@tabler/icons-react";
 import {
     HEADER_MENU,
     HEADER_MENU_CONSULTA,
@@ -13,6 +18,13 @@ export const NavResultados = {
             path: `${PREFIX_ROUTES.ELECCIONES}/binomios/${HEADER_MENU.RESULTADO_BINOMIOS}`,
             link: `${PREFIX_ROUTES.ELECCIONES}/binomios/${HEADER_MENU.RESULTADO_BINOMIOS}`,
             link: `${PREFIX_ROUTES.ELECCIONES}/binomios/${HEADER_MENU.RESULTADO_BINOMIOS}`,
+            roles: ["ADMIN", "RESPONSABLE", "USER"],
+        },
+        {
+            icon: IconUsersGroup,
+            title: "Resultados Webster",
+            path: `${PREFIX_ROUTES.ELECCIONES_BINOMIOS}/${HEADER_MENU.RESULTADO_WEBSTER}`,
+            link: `${PREFIX_ROUTES.ELECCIONES_BINOMIOS}/${HEADER_MENU.RESULTADO_WEBSTER}`,
             roles: ["ADMIN", "RESPONSABLE", "USER"],
         },
     ],

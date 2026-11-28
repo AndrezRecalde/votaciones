@@ -46,6 +46,11 @@ class JuntaController extends Controller
             ->provincia($request->provincia_id)
             ->canton($request->canton_id)
             ->parroquia($request->parroquia_id)
+            ->zona($request->zona_id)
+            // Concejales urbanos solo se votan en parroquias urbanas; concejales rurales y
+            // juntas parroquiales, solo en parroquias rurales.
+            ->when((int) $request->dignidad_id === 6, fn ($q) => $q->where('p.tipo', 'U'))
+            ->when(in_array((int) $request->dignidad_id, [7, 8], true), fn ($q) => $q->where('p.tipo', 'R'))
             ->first();
 
         return response()->json([

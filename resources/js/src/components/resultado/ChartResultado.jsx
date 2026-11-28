@@ -131,7 +131,7 @@ export const ChartResultado = () => {
             },
             title: {
                 display: true,
-                text: `GRAFICO DE RESULTADOS - ${resultadoCandidatos[1]?.nombre_dignidad}`,
+                text: `GRAFICO DE RESULTADOS - ${resultadoCandidatos[0]?.nombre_dignidad ?? ""}`,
                 font: {
                     size: 20,
                     style: "italic",

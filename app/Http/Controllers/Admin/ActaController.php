@@ -140,6 +140,7 @@ class ActaController extends Controller
             ->provincia($request->provincia_id)
             ->canton($request->canton_id)
             ->parroquia($request->parroquia_id)
+            ->zona($request->zona_id)
             ->first();
 
         return response()->json([

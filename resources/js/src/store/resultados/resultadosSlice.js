@@ -10,6 +10,7 @@ const initialState = {
     totalJuntas: 0,
     resultadoCandidatos: [],
     resultadosForMap: [],
+    webster: null,
     message: undefined,
     errores: undefined,
 };
@@ -41,6 +42,9 @@ export const resultadosSlice = createSlice({
             state.pageLoad = true;
             state.isLoading = false;
         },
+        onLoadWebster: (state, { payload }) => {
+            state.webster = payload;
+        },
         onLoadResultadosForMap: (state, { payload }) => {
             state.resultadosForMap = payload;
             state.isLoading = false;
@@ -54,6 +58,7 @@ export const resultadosSlice = createSlice({
             state.totalJuntas = 0;
             state.resultadoCandidatos = [];
             state.resultadosForMap = [];
+            state.webster = null;
             state.isLoading = false;
             state.pageLoad = false;
             state.message = undefined;
@@ -76,6 +81,7 @@ export const {
     onLoadTotalIngresadas,
     onLoadTotalJuntas,
     onLoadResultadosCandidatos,
+    onLoadWebster,
     onLoadResultadosForMap,
     onClearResultadosMap,
     onClearResultados,

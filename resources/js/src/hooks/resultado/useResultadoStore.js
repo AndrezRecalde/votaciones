@@ -12,6 +12,7 @@ import {
     onLoadTotalDeVotos,
     onLoadTotalIngresadas,
     onLoadTotalJuntas,
+    onLoadWebster,
     onSending,
 } from "../../store/resultados/resultadosSlice";
 import apiAxios from "../../api/apiAxios";
@@ -27,6 +28,7 @@ export const useResultadoStore = () => {
         totalJuntas,
         resultadoCandidatos,
         resultadosForMap,
+        webster,
         message,
         errores,
     } = useSelector((state) => state.resultados);
@@ -40,7 +42,9 @@ export const useResultadoStore = () => {
         provincia_id = null,
         canton_id = null,
         parroquia_id = null,
-        zona_id = null
+        zona_id = null,
+        cuadrada = null,
+        legible = null,
     }) => {
         try {
             const { data } = await apiAxios.post(
@@ -50,7 +54,9 @@ export const useResultadoStore = () => {
                     provincia_id,
                     canton_id,
                     parroquia_id,
-                    zona_id
+                    zona_id,
+                    cuadrada,
+                    legible,
                 }
             );
             if (data.msg) {
@@ -116,6 +122,7 @@ export const useResultadoStore = () => {
     };
 
     const startLoadTotalJuntas = async ({
+        dignidad_id = null,
         provincia_id,
         canton_id = null,
         parroquia_id = null,
@@ -123,6 +130,7 @@ export const useResultadoStore = () => {
     }) => {
         try {
             const { data } = await apiAxios.post("/general/total/juntas", {
+                dignidad_id,
                 provincia_id,
                 canton_id,
                 parroquia_id,
@@ -182,6 +190,47 @@ export const useResultadoStore = () => {
                 : dispatch(onLoadResultadosCandidatos(candidatos));
         } catch (error) {
             //console.log(error);
+            dispatch(onClearResultados());
+            ExceptionMessageError(error);
+        }
+    };
+
+    /* Resultados con reparto de escaños (método Webster) */
+    const startLoadResultadosWebster = async ({
+        dignidad_id,
+        provincia_id = null,
+        canton_id = null,
+        parroquia_id = null,
+        zona_id = null,
+        cuadrada = null,
+        legible = null,
+    }) => {
+        try {
+            dispatch(onLoading(true));
+            const { data } = await apiAxios.post("/admin/resultados/webster", {
+                dignidad_id,
+                provincia_id,
+                canton_id,
+                parroquia_id,
+                zona_id,
+                cuadrada,
+                legible,
+            });
+            const { webster, candidatos } = data;
+            if (candidatos.length === 0) {
+                dispatch(onClearResultados());
+                dispatch(
+                    onLoadMessage({
+                        status: "info",
+                        msg: "Aún no existen actas ingresadas para esta búsqueda",
+                    })
+                );
+                setTimeout(() => dispatch(onLoadMessage(undefined)), 40);
+                return;
+            }
+            dispatch(onLoadWebster(webster));
+            dispatch(onLoadResultadosCandidatos(candidatos));
+        } catch (error) {
             dispatch(onClearResultados());
             ExceptionMessageError(error);
         }
@@ -384,6 +433,7 @@ export const useResultadoStore = () => {
         totalJuntas,
         resultadoCandidatos,
         resultadosForMap,
+        webster,
         message,
         errores,
 
@@ -393,6 +443,7 @@ export const useResultadoStore = () => {
         startLoadTotalJuntas,
         startLoadResultadosCandidatos,
         startLoadResultadosCandidatosGuess,
+        startLoadResultadosWebster,
         startLoadResultadosForMap,
         startLoadResultadosForMapZonas,
         startSendWhatsApp,

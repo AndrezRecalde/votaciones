@@ -104,6 +104,7 @@ import { WebsterBusqueda } from "./resultado/webster/WebsterBusqueda";
 import { WebsterBusquedaForm } from "./resultado/webster/WebsterBusquedaForm";
 import { WebsterTable } from "./resultado/webster/WebsterTable";
 import { WebsterEscanioTable } from "./resultado/webster/WebsterEscanioTable";
+import { WebsterDistribucion } from "./resultado/webster/WebsterDistribucion";
 
 /* Actas */
 import { BusquedaActaForm } from "./acta/search/BusquedaActaForm";
@@ -262,6 +263,7 @@ export {
     WebsterBusquedaForm,
     WebsterTable,
     WebsterEscanioTable,
+    WebsterDistribucion,
 
     /* Actas */
     BusquedaActaForm,

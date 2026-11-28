@@ -133,6 +133,7 @@ Route::group(
         /* Resultados */
         Route::post('/resultados/totales', [ResultadoController::class, 'getResultados']);
         Route::post('/resultados/total/votos', [ResultadoController::class, 'getTotalVotos']);
+        Route::post('/resultados/webster', [ResultadoController::class, 'getResultadosWebster']);
         Route::post('/resultados/tendencia/zonas', [ResultadoController::class, 'getSeguimientoJuntas']);
         Route::post('/resultados/export-pdf', [ResultadoController::class, 'exportResultadosPDF']);
         Route::post('/resultados/export-pdf/zonas', [ResultadoController::class, 'exportResultadosPDFPorZona']);
